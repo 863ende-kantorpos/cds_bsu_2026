@@ -1003,35 +1003,35 @@
     }
     document.getElementById("printClose").addEventListener("click", closePrintModal);
     document.getElementById("printModalClose").addEventListener("click", closePrintModal);
-    document.getElementById("printBtn").addEventListener("click", async () => {
+    document.getElementById("printBtn").addEventListener("click", () => {
       if (!currentRow) return;
 
       const printDate = today();
-      document.getElementById("statusText").textContent = "Menyimpan...";
-
-      try {
-        const config = getConfig();
-        if (config && config.apiUrl) {
-          const result = await postApi("record_print", {
-            voucher: currentRow.voucher,
-            nik: currentRow.nik,
-            tanggal_cetak: printDate
-          });
-
-          if (!result || !result.success) {
-            throw new Error(result?.message || "Tanggal cetak gagal disimpan");
-          }
-
-          currentRow.tanggal_cetak = printDate;
-          document.getElementById("rDate").textContent = printDate;
-          document.getElementById("statusText").textContent = "Tanggal tersimpan";
-        }
-      } catch (error) {
-        document.getElementById("statusText").textContent = "Gagal menyimpan";
-        alert(error.message);
-      }
+      document.getElementById("rDate").textContent = printDate;
 
       window.print();
+
+      document.getElementById("statusText").textContent = "Menyimpan...";
+      const config = getConfig();
+      if (!config || !config.apiUrl) {
+        document.getElementById("statusText").textContent = "Cetak berhasil";
+        return;
+      }
+
+      postApi("record_print", {
+        voucher: currentRow.voucher,
+        nik: currentRow.nik,
+        tanggal_cetak: printDate
+      }).then(result => {
+        if (!result || !result.success) {
+          throw new Error(result?.message || "Tanggal cetak gagal disimpan");
+        }
+        currentRow.tanggal_cetak = printDate;
+        document.getElementById("statusText").textContent = "Tanggal tersimpan";
+      }).catch(error => {
+        document.getElementById("statusText").textContent = "Gagal menyimpan";
+        alert(error.message);
+      });
     });
 
     applyPrinterConfig();
