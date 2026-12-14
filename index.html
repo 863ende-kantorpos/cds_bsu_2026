@@ -517,10 +517,21 @@
     .receipt-table td:nth-child(2) { width: 10px; }
 
     .receipt-info { margin-top: 24px; }
-    .receipt-sign { display: grid; grid-template-columns: 1fr 1fr; margin-top: 34px; font-size: 12px; }
-    .receipt-sign div { text-align: center; }
+    .receipt-sign {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 18px;
+      margin-top: 34px;
+      font-size: 12px;
+    }
+    .receipt-sign > div { min-width: 0; text-align: center; }
     .receipt-sign span { display: block; height: 58px; }
-    .receipt-dotline { border-top: 2px dashed #111; margin-top: 4px; padding-top: 5px; }
+    .receipt-dotline {
+      width: 100%;
+      border-top: 2px dashed #111;
+      margin-top: 4px;
+      padding-top: 5px;
+    }
 
     .print-footer {
       height: 68px;
