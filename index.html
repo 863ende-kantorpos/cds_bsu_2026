@@ -440,7 +440,10 @@
 
     .print-modal {
       width: min(760px, 100%);
+      height: min(760px, 92vh);
       max-height: 92vh;
+      display: grid;
+      grid-template-rows: 68px minmax(0, 1fr) 68px;
       border: 1px solid var(--line);
       border-radius: 14px;
       background: var(--panel);
@@ -458,7 +461,8 @@
     .print-header h2 { margin: 0; }
 
     .print-body {
-      height: 620px;
+      height: auto;
+      min-height: 0;
       overflow: auto;
       padding: 28px;
       background: #354963;
@@ -544,7 +548,8 @@
       .amount-box { grid-column: 1 / -1; text-align: left; border: 0; margin-left: 56px; margin-top: 8px; }
       .info-grid { grid-template-columns: 1fr; }
       .printer-grid { grid-template-columns: 1fr; }
-      .print-body { height: calc(92vh - 136px); padding: 18px 8px; }
+      .print-modal { height: 92vh; }
+      .print-body { height: auto; padding: 18px 8px; }
     }
 
     @media print {
