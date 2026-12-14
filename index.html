@@ -136,9 +136,9 @@
 
     .topbar {
       height: 84px;
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) 470px minmax(260px, 1fr);
       align-items: center;
-      justify-content: space-between;
       border-bottom: 1px solid rgba(156, 183, 219, .12);
     }
 
@@ -164,7 +164,52 @@
     .top-actions {
       display: flex;
       align-items: center;
+      justify-content: flex-end;
       gap: 12px;
+    }
+
+    .welcome-card {
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border: 1px solid rgba(156, 183, 219, .10);
+      border-radius: 10px;
+      background: rgba(22, 42, 72, .55);
+      padding: 8px 18px;
+    }
+
+    .welcome-card strong {
+      color: #66a1ff;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .welcome-card .welcome-name {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .welcome-card .welcome-detail {
+      color: #9fb0c8;
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .online-pill {
+      cursor: pointer;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(156, 183, 219, .12);
+      background: rgba(22, 42, 72, .55);
+      color: #d4deed;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 700;
     }
 
     .status-pill {
@@ -484,10 +529,13 @@
 
     @media (max-width: 760px) {
       .app { padding: 12px 14px 60px; }
-      .topbar { height: 74px; }
+      .topbar { height: 74px; grid-template-columns: 1fr auto; }
       .brand h1 { font-size: 17px; }
       .brand p { display: none; }
       .brand-icon { width: 44px; height: 44px; }
+      .welcome-card { display: none; }
+      .online-pill { width: 44px; padding: 0; justify-content: center; }
+      .online-pill #onlineCount { display: none; }
       .status-pill { display: none; }
       .search-row { grid-template-columns: 1fr 76px; }
       .search-row .reset-btn { display: none; }
@@ -551,8 +599,17 @@
           <p>Ambil data via API, lalu preview dan cetak</p>
         </div>
       </div>
+      <div class="welcome-card" id="welcomeCard">
+        <strong>Selamat Datang</strong>
+        <div class="welcome-name" id="welcomeName">-</div>
+        <div class="welcome-detail" id="welcomeDetail">NIPPOS / NIK : -</div>
+      </div>
       <div class="top-actions">
         <div class="status-pill"><span class="status-dot"></span><span id="statusText">Siap</span></div>
+        <button class="online-pill" id="onlineBtn" title="Jumlah pengguna sedang online" type="button">
+          <span class="status-dot"></span>
+          <span id="onlineCount">0 online</span>
+        </button>
         <button class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 11a8 8 0 1 0-2.34 5.66"/>
@@ -707,10 +764,18 @@
     ];
 
     const demoUsers = [
-      { username: "admin", password: "admin", nama: "EDISON LEONA", role_user: "super_user" }
+      { username: "admin", password: "admin", nama: "EDISON LEONA", role_user: "super_user", kantor: "86461 - KCP MATALOKO" }
     ];
 
     let currentRow = null;
+    let currentUser = null;
+    let sessionId = "";
+
+    if (window.crypto && crypto.randomUUID) {
+      sessionId = crypto.randomUUID();
+    } else {
+      sessionId = "session-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    }
 
     function getConfig() {
       const saved = JSON.parse(localStorage.getItem("bsuSheetConfig") || "null");
@@ -787,6 +852,40 @@
       });
       if (!response.ok) throw new Error("Gagal menyimpan data ke Google Sheet");
       return response.json();
+    }
+
+    function showWelcome(user) {
+      currentUser = user || null;
+      if (!currentUser) return;
+      document.getElementById("welcomeName").textContent =
+        currentUser.nama || currentUser.name || "-";
+      document.getElementById("welcomeDetail").textContent =
+        "NIPPOS / NIK : " + (currentUser.username || "-") +
+        "  •  " + (currentUser.kantor || "-");
+    }
+
+    async function sendHeartbeat() {
+      if (!currentUser) return;
+      try {
+        await postApi("heartbeat", {
+          session_id: sessionId,
+          username: currentUser.username || "",
+          nama: currentUser.nama || currentUser.name || "",
+          kantor: currentUser.kantor || ""
+        });
+        await refreshOnlineCount();
+      } catch (_) {}
+    }
+
+    async function refreshOnlineCount() {
+      try {
+        const result = await fetchApi("online", { session_id: sessionId });
+        if (result && result.success) {
+          const count = Number(result.online || 0);
+          document.getElementById("onlineCount").textContent =
+            count + (count === 1 ? " online" : " online");
+        }
+      } catch (_) {}
     }
 
     function normalizeRow(row) {
@@ -882,7 +981,7 @@
     async function login(username, password) {
       const config = getConfig();
       if (config && config.apiUrl) {
-        const apiResult = await fetchApi("login", { username, password });
+        const apiResult = await fetchApi("login", { username, password, session_id: sessionId });
         if (!apiResult.success) return null;
         return apiResult.user;
       } else if (config && config.sheetId) {
@@ -912,6 +1011,8 @@
           error.textContent = "Username atau password salah.";
           return;
         }
+        showWelcome(user);
+        await sendHeartbeat();
         document.getElementById("loginScreen").classList.add("hidden");
         document.getElementById("nikInput").focus();
       } catch (loginError) {
@@ -940,7 +1041,20 @@
       }
     });
 
+    document.getElementById("onlineBtn").addEventListener("click", refreshOnlineCount);
+
     document.getElementById("logoutBtn").addEventListener("click", () => {
+      if (currentUser) {
+        postApi("logout", {
+          session_id: sessionId,
+          username: currentUser.username || "",
+          nama: currentUser.nama || currentUser.name || "",
+          kantor: currentUser.kantor || ""
+        }).finally(() => refreshOnlineCount());
+      }
+      currentUser = null;
+      document.getElementById("welcomeName").textContent = "-";
+      document.getElementById("welcomeDetail").textContent = "NIPPOS / NIK : -";
       resetView();
       document.getElementById("username").value = "";
       document.getElementById("password").value = "";
@@ -1035,6 +1149,24 @@
     });
 
     applyPrinterConfig();
+    refreshOnlineCount();
+    setInterval(() => {
+      if (currentUser) sendHeartbeat();
+      else refreshOnlineCount();
+    }, 60000);
+
+    window.addEventListener("beforeunload", () => {
+      if (!currentUser) return;
+      const config = getConfig();
+      if (!config || !config.apiUrl) return;
+      const url = new URL(config.apiUrl);
+      url.searchParams.set("action", "logout");
+      url.searchParams.set("session_id", sessionId);
+      url.searchParams.set("username", currentUser.username || "");
+      url.searchParams.set("nama", currentUser.nama || currentUser.name || "");
+      url.searchParams.set("kantor", currentUser.kantor || "");
+      navigator.sendBeacon(url.toString());
+    });
   </script>
 </body>
 </html>
