@@ -764,7 +764,8 @@
         company: "RSUD ENDE - PEMKAB ENDE",
         address: "JALAN PROF DR. W.Z. YOHANES",
         amount: "600000",
-        tanggal_cetak: ""
+        tanggal_cetak: "",
+        petugas_cetak: ""
       }
     ];
 
@@ -901,7 +902,8 @@
         company: row.company || row.nama_perusahaan || row["nama perusahaan"] || "",
         address: row.address || row.alamat_perusahaan || row["alamat perusahaan"] || "",
         amount: row.amount || row.besar_uang || row["besar uang"] || row.bsu || "0",
-        tanggal_cetak: row.tanggal_cetak || row["tanggal cetak"] || ""
+        tanggal_cetak: row.tanggal_cetak || row["tanggal cetak"] || "",
+        petugas_cetak: row.petugas_cetak || row["petugas cetak"] || ""
       };
     }
 
@@ -1140,7 +1142,10 @@
       postApi("record_print", {
         voucher: currentRow.voucher,
         nik: currentRow.nik,
-        tanggal_cetak: printDate
+        tanggal_cetak: printDate,
+        petugas_cetak: currentUser
+          ? (currentUser.nama || currentUser.name || currentUser.username || "")
+          : ""
       }).then(result => {
         if (!result || !result.success) {
           throw new Error(result?.message || "Tanggal cetak gagal disimpan");
